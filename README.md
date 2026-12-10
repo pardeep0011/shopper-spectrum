@@ -1,182 +1,537 @@
-# Shopper Spectrum
+<div align="center">
 
-<p align="center">
-  <strong>An e-commerce intelligence workspace for understanding sales, customer value, and product similarity.</strong>
-  <br />
-  Built with Python, Streamlit, Pandas, NumPy, and scikit-learn.
-</p>
+# 🛍️ Shopper Spectrum
 
-<p align="center">
-  <a href="https://github.com/pardeep0011/shopper-spectrum/actions/workflows/python-checks.yml"><img src="https://github.com/pardeep0011/shopper-spectrum/actions/workflows/python-checks.yml/badge.svg?branch=main" alt="Python checks" /></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/interface-Streamlit-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit" />
-  <img src="https://img.shields.io/badge/tests-10%20passing-2ea44f" alt="10 passing tests" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-</p>
+### E-Commerce Intelligence & Analytics
+
+**An interactive workspace for understanding transactions, measuring customer value, exploring products, and validating retail data.**
+
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Pandas](https://img.shields.io/badge/Pandas-3.x-150458?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-2.x-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![Scikit-learn](https://img.shields.io/badge/Scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Tests](https://img.shields.io/badge/Tests-10%20passing-success)]()
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+</div>
 
 ---
 
-## The project
+## Contents
 
-Shopper Spectrum turns transaction-level retail data into an interactive analytics workspace. It brings sales performance, customer segmentation, product discovery, and data-quality checks into one Streamlit application.
+- [Overview](#overview)
+- [Product Preview](#product-preview)
+- [Capabilities](#capabilities)
+- [Application Architecture](#application-architecture)
+- [Data Pipeline](#data-pipeline)
+- [Analytics and Modeling](#analytics-and-modeling)
+- [Dataset](#dataset)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Using the Dashboard](#using-the-dashboard)
+- [Testing and Code Quality](#testing-and-code-quality)
+- [Project Structure](#project-structure)
+- [Data Handling and Privacy](#data-handling-and-privacy)
+- [Known Limitations](#known-limitations)
+- [Development Roadmap](#development-roadmap)
+- [Contributing](#contributing)
+- [License](#license)
 
-The application processes the bundled dataset at runtime. Its analytics are implemented in a separate Python module, making the core logic testable independently from the interface.
+---
 
-## Explore the workspace
+## Overview
 
-| Workspace | What it does |
-| --- | --- |
-| **Overview** | Summarises net sales, orders, customers, products, monthly sales, and order status. |
-| **Sales analytics** | Filters recognised sales by date and country, then explores revenue, products, payment methods, and transactions. |
-| **Customer segments** | Builds customer-level Recency, Frequency, and Monetary (RFM) features and groups customers with KMeans. |
-| **Product discovery** | Finds alternatives using a transparent category-and-price similarity score. |
-| **Data quality** | Surfaces validation results, transaction status, schema information, and downloadable data. |
+Shopper Spectrum is a Python-based e-commerce analytics application built with Streamlit. It transforms transaction-level data into an interactive dashboard for examining sales performance, customer profiles, product catalog relationships, and data quality.
 
-Additional capabilities include CSV upload using the expected transaction schema, cached data loading, and CSV exports for analysis outputs.
+The application is organized around five workspaces:
 
-## A closer look at the data
+1. **Overview** gives a high-level view of business performance.
+2. **Sales Analytics** explores recognized sales and transaction details.
+3. **Customer Segments** applies Recency, Frequency, and Monetary analysis with clustering.
+4. **Product Discovery** identifies comparable catalog products using category and price.
+5. **Data Quality** reports validation outcomes and makes source-data limitations visible.
 
-The bundled benchmark is stored as the losslessly compressed file `data/shopper_spectrum.csv.xz`. It contains:
+The project is designed as a reproducible analytics application: the bundled benchmark data is included in the repository, the processing logic is separated from the Streamlit interface, and automated tests run through GitHub Actions.
 
-| Dataset characteristic | Observed value |
-| --- | ---: |
-| Transaction rows | 5,000 |
-| Unique orders | 5,000 |
-| Unique customers | 5,000 |
-| Products / SKUs | 13 |
-| Countries | 10 |
-| Date coverage | 1 Jan 2024 – 28 Dec 2024 |
-| Missing values in supplied file | 0 |
-| Exact duplicate rows in supplied file | 0 |
+## Product Preview
 
-### Transaction schema
+The interface uses a dark workspace layout with a persistent navigation sidebar, focused analytical pages, KPI summaries, charts, filters, and inspectable data tables.
 
-| Column | Description |
-| --- | --- |
-| `order_id`, `customer_id` | Order and customer identifiers |
-| `date` | Order date |
-| `sku`, `product_name` | Product identifiers and names |
-| `category` | Dataset-provided product category |
-| `qty`, `price` | Quantity and unit price |
-| `disc`, `tax`, `total` | Discount, tax, and recorded order total |
-| `pay` | Payment method |
-| `country` | Customer country |
-| `status` | Order status |
+### Overview
 
-## Analytical approach
+A consolidated view of net sales, order volume, customers, products, monthly performance, and order status.
 
-### 1. Validate and prepare
+![Shopper Spectrum overview](assets/01-overview.webp)
 
-The data layer normalises column names, parses dates and numeric fields, checks the required schema, removes unusable transaction rows, and standardises status values. Returned orders remain available for status and quality reporting but are excluded from recognised sales.
+### Sales Analytics
 
-### 2. Build customer profiles
+Filter recognized sales by date range and country. Compare revenue across countries and products, review payment methods, and inspect the underlying transactions.
 
-For each customer, the RFM pipeline calculates:
+![Sales analytics](assets/02-sales-analytics.webp)
 
-- **Recency:** days since the customer's most recent recognised order.
-- **Frequency:** number of distinct recognised orders.
-- **Monetary:** total recognised order value.
+### Transaction Records
 
-The features are log-transformed and standardised before deterministic KMeans clustering. The model uses a fixed random seed for repeatable results.
+Explore transaction-level fields, including order and customer identifiers, product information, quantities, pricing, discounts, tax, totals, payment method, country, and status.
 
-### 3. Discover similar products
+![Transaction records](assets/03-transaction-records.webp)
 
-Product discovery ranks alternatives using category agreement and relative price distance. The score is explicit and inspectable rather than presented as a trained recommendation model.
+### Customer Segments
 
-## Important limitations
+Build customer-level RFM features and fit a four-cluster K-Means model on the active dataset.
 
-The benchmark is intentionally small and has structural limits that affect what can be inferred:
+![Customer segments](assets/04-customer-segments.webp)
 
-- **One order per customer:** frequency is one for every customer. RFM segments therefore describe one-order recency and spend profiles, not repeat-purchase patterns, customer lifetime value, or churn.
-- **One product per order:** the data has no multi-item baskets. Item-to-item co-purchase collaborative filtering cannot be learned from it.
-- **Heuristic recommendations:** product suggestions use category and price similarity. They are not collaborative filtering or personalised purchase predictions.
-- **Benchmark, not live data:** results describe the supplied records and should not be interpreted as a live business feed.
-- **Category taxonomy:** category values are used as supplied and should be validated before production use.
+Segment interpretation explains the business-readable labels and calls out the limits of the benchmark data.
 
-These are properties of the source data, not problems that a more complicated algorithm can magically solve.
+![Customer segment interpretation](assets/05-segment-interpretation.webp)
 
-## Run it locally
+### Product Discovery
 
-### Requirements
+Select a product and calculate similarity scores for alternative products using category match and normalized price distance.
 
-- Python 3.10 or newer
-- Git
+![Product discovery](assets/06-product-discovery.webp)
 
-### Windows PowerShell
+### Data Quality
 
-```powershell
-git clone https://github.com/pardeep0011/shopper-spectrum.git
-cd shopper-spectrum
+Inspect validation results, missing values, duplicate rows, non-positive quantities or prices, returned orders, and source-data limitations.
 
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+![Data quality](assets/07-data-quality.webp)
 
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+The field inventory exposes the columns and data types in the validated dataset.
 
-python -m streamlit run app.py
+![Dataset fields and status breakdown](assets/08-dataset-fields.webp)
+
+---
+
+## Capabilities
+
+| Workspace | Functionality |
+|---|---|
+| Overview | Net sales, orders, customers, products, monthly sales, order status, and dataset summary |
+| Sales analytics | Date filter, country filter, revenue by country, revenue by product, payment method breakdown, transaction table |
+| Customer segments | RFM feature generation, K-Means clustering, segment distribution, segment profiles, explanations, downloadable RFM output |
+| Product discovery | Product catalog, product selection, category-and-price similarity ranking |
+| Data quality | Required-schema validation, null and duplicate checks, positive quantity/price checks, status breakdown, field/type inventory, validated CSV download |
+
+### Dataset input
+
+- Loads the bundled compressed CSV benchmark by default.
+- Accepts a user-supplied CSV through the sidebar.
+- Validates required columns and normalizes supported field types.
+- Removes invalid rows that do not meet the loader's required transaction fields and numeric constraints.
+- Keeps returned transactions in the validated dataset while excluding them from recognized sales calculations.
+
+### Outputs
+
+- Interactive charts and summary metrics.
+- Customer-level RFM segment table.
+- CSV download of RFM segment output.
+- CSV download of validated transactions.
+
+---
+
+## Application Architecture
+
+The codebase separates the user interface from the core data and modeling operations.
+
+```text
+                 ┌──────────────────────────┐
+                 │       app.py             │
+                 │ Streamlit user interface│
+                 └────────────┬─────────────┘
+                              │
+                              ▼
+                 ┌──────────────────────────┐
+                 │   shopper_spectrum.py   │
+                 │ Data and analytics logic│
+                 └────────────┬─────────────┘
+                              │
+             ┌────────────────┼─────────────────┐
+             ▼                ▼                 ▼
+      Data validation    RFM / K-Means    Product similarity
+             │                │                 │
+             └────────────────┼─────────────────┘
+                              ▼
+                 ┌──────────────────────────┐
+                 │ Pandas DataFrames        │
+                 │ Metrics, charts, tables  │
+                 └──────────────────────────┘
 ```
 
-### macOS / Linux
+### `app.py` — Presentation layer
+
+Responsible for:
+
+- Streamlit page configuration and visual styling.
+- Sidebar navigation and CSV upload.
+- Loading the bundled or uploaded dataset.
+- Rendering KPIs, filters, charts, and tables.
+- Triggering analytics functions.
+- Providing downloadable CSV outputs.
+
+### `shopper_spectrum.py` — Analytics layer
+
+Contains reusable functions for:
+
+- Required-column validation and data normalization.
+- Recognized-sales filtering.
+- Customer-level RFM feature construction.
+- K-Means customer segmentation and readable label assignment.
+- Product catalog aggregation.
+- Category-and-price product similarity.
+- Dataset-level summary metrics.
+
+### Caching
+
+The Streamlit application uses `st.cache_data` for the bundled dataset and uploaded file processing. Uploaded file bytes are used as the cache input for the upload loader.
+
+---
+
+## Data Pipeline
+
+The application follows a consistent sequence from input to dashboard output.
+
+1. **Load** the bundled benchmark or an uploaded CSV.
+2. **Normalize** column names and supported string, date, and numeric fields.
+3. **Validate** the required 14-column transaction schema.
+4. **Filter invalid records** that are missing required values or contain invalid quantities, prices, or totals.
+5. **Separate recognized sales** from returned transactions for sales and customer analysis.
+6. **Build analytical datasets** for summary metrics, RFM profiles, and product catalog aggregates.
+7. **Render results** through charts, tables, and downloadable CSV files.
+
+### Returned transactions
+
+Returned orders remain part of the validated source data and are visible in status and data-quality views. The `sales_transactions()` function excludes rows whose normalized status is `RETURNED` from recognized-sales calculations.
+
+---
+
+## Analytics and Modeling
+
+### 1. RFM customer analysis
+
+RFM stands for:
+
+| Dimension | Meaning | Implementation |
+|---|---|---|
+| Recency | How recently the customer ordered | Days between the customer's latest order and the dataset snapshot date |
+| Frequency | Number of distinct recorded orders | Distinct `order_id` count per customer |
+| Monetary | Recorded customer spend | Sum of transaction `total` values |
+
+The snapshot date is calculated as one day after the latest recognized transaction date.
+
+Before clustering, the application applies `log1p` transformations to the RFM features and standardizes them with `StandardScaler`.
+
+### 2. Customer clustering
+
+The segmentation function uses **K-Means** with:
+
+- Four requested clusters by default.
+- `random_state=42` for reproducible initialization.
+- `n_init=10`.
+- A cluster count adjusted to the number of unique feature rows available.
+
+Cluster profiles are ordered using recency and monetary rankings, then mapped to the descriptive labels:
+
+- High-Value
+- Regular
+- Occasional
+- At-Risk
+
+These labels are interpretation aids, not supervised customer classifications.
+
+### 3. Product similarity
+
+The product catalog aggregates recognized sales by SKU and product name. It calculates category, median price, units sold, order count, and revenue.
+
+For a selected product, candidate products are scored using:
+
+- **Category match:** 65% of the score.
+- **Price similarity:** 35% of the score, based on normalized absolute price distance and an exponential similarity function.
+
+The highest-scoring alternatives are returned, with order count and product name used as tie-breakers.
+
+This is a catalog similarity heuristic. It does not use user behavior, embeddings, basket affinity, or collaborative filtering.
+
+---
+
+## Dataset
+
+The repository includes a compressed benchmark file:
+
+`data/shopper_spectrum.csv.xz`
+
+The bundled dataset profile:
+
+| Measure | Value |
+|---|---:|
+| Valid transaction rows | 5,000 |
+| Unique orders | 5,000 |
+| Unique customers | 5,000 |
+| Unique products / SKUs | 13 |
+| Countries | 10 |
+| Date coverage | 1 Jan 2024 – 28 Dec 2024 |
+| Missing values after validation | 0 |
+| Duplicate rows | 0 |
+
+### Required schema
+
+| Column | Purpose |
+|---|---|
+| `order_id` | Transaction identifier |
+| `customer_id` | Customer identifier |
+| `date` | Transaction date |
+| `sku` | Product SKU |
+| `category` | Product category |
+| `product_name` | Product name |
+| `qty` | Quantity |
+| `price` | Unit price |
+| `disc` | Discount |
+| `tax` | Tax |
+| `total` | Transaction total |
+| `pay` | Payment method |
+| `country` | Transaction country |
+| `status` | Order status |
+
+Uploaded files must provide these required columns. Column names are normalized to lowercase and surrounding whitespace is stripped.
+
+---
+
+## Technology Stack
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Language | Python 3.12 | Application and analytics logic |
+| Web application | Streamlit 1.68 | Interactive dashboard |
+| Data manipulation | Pandas 3.1 | Tabular data processing |
+| Numerical computing | NumPy 2.5 | Numerical operations |
+| Machine learning | Scikit-learn 1.10 | Scaling and K-Means clustering |
+| Testing | Pytest 9.2 | Automated test suite |
+| Coverage | pytest-cov 7.1 | Test coverage reporting |
+| CI | GitHub Actions | Automated compile and test checks |
+
+Exact dependency versions are pinned in `requirements.txt` and `requirements-dev.txt`.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.12
+- Git
+- Internet access for the initial dependency installation
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/pardeep0011/shopper-spectrum.git
 cd shopper-spectrum
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-
-python -m streamlit run app.py
 ```
 
-The app will be available at **http://localhost:8501**.
+### 2. Create a virtual environment
 
-## Run the tests
+**Windows PowerShell**
 
-Install the development dependencies:
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Upgrade pip and install dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 4. Run the application
+
+```bash
+streamlit run app.py
+```
+
+Streamlit prints the local address in the terminal and opens the dashboard in a browser when possible.
+
+### 5. Stop the application
+
+Use `Ctrl+C` in the terminal running Streamlit.
+
+---
+
+## Using the Dashboard
+
+### Use the bundled dataset
+
+Start the application without uploading a file. Shopper Spectrum loads the bundled benchmark automatically.
+
+### Upload a custom dataset
+
+1. Open the sidebar.
+2. Select **Upload** under **Use another CSV**.
+3. Choose a CSV file with the required 14-column schema.
+4. Wait for the application to validate and process it.
+5. Navigate through the workspaces to explore the uploaded data.
+
+The application reports a loading error if the file cannot be processed or does not satisfy the required schema.
+
+### Export analytical results
+
+- Use the customer-level RFM expander to download `rfm_segments.csv`.
+- Use the Data Quality page to download `validated_transactions.csv`.
+
+---
+
+## Testing and Code Quality
+
+Development dependencies include the application requirements, Pytest, and pytest-cov.
+
+Install them with:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
 
-Run the suite with coverage:
+Run the test suite:
+
+```bash
+python -m pytest -v
+```
+
+Run coverage for the core analytics module:
 
 ```bash
 python -m pytest --cov=shopper_spectrum --cov-report=term-missing
 ```
 
-The current suite contains 10 tests and has achieved 100% statement coverage for `shopper_spectrum.py` in the verified local run. Coverage of the analytics module does not mean every Streamlit interaction or browser workflow is covered.
+### Current verification
 
-## Project layout
+The verified local test result for this project is:
+
+- **10 tests passed**
+- **100% statement coverage** for `shopper_spectrum.py`
+
+The coverage figure applies to the core analytics module. It should not be interpreted as complete coverage of the Streamlit UI or every runtime interaction.
+
+### Continuous integration
+
+The GitHub Actions workflow at `.github/workflows/python-checks.yml`:
+
+1. Checks out the repository.
+2. Sets up Python 3.12 on Ubuntu.
+3. Installs project dependencies and Pytest.
+4. Compiles the application and test modules.
+5. Runs the automated test suite.
+
+The workflow is configured for pushes to `main`, `portfolio/**`, and `fix/**`, and for pull requests targeting `main`.
+
+---
+
+## Project Structure
 
 ```text
 shopper-spectrum/
+│
 ├── .github/
 │   └── workflows/
-│       └── python-checks.yml      # GitHub Actions validation
+│       └── python-checks.yml
+│
+├── assets/
+│   ├── 01-overview.webp
+│   ├── 02-sales-analytics.webp
+│   ├── 03-transaction-records.webp
+│   ├── 04-customer-segments.webp
+│   ├── 05-segment-interpretation.webp
+│   ├── 06-product-discovery.webp
+│   ├── 07-data-quality.webp
+│   └── 08-dataset-fields.webp
+│
 ├── data/
-│   └── shopper_spectrum.csv.xz    # Compressed benchmark dataset
+│   └── shopper_spectrum.csv.xz
+│
 ├── tests/
-│   └── test_shopper_spectrum.py   # Analytics and validation tests
-├── app.py                         # Streamlit application
-├── shopper_spectrum.py            # Data and modelling logic
-├── Shopper_Spectrum.ipynb          # Exploratory notebook
-├── requirements.txt                # Runtime dependencies
-├── requirements-dev.txt            # Test and development dependencies
-└── LICENSE                         # MIT License
+│
+├── app.py
+├── shopper_spectrum.py
+├── requirements.txt
+├── requirements-dev.txt
+└── LICENSE
 ```
 
-## Engineering notes
+---
 
-- Analytics logic is kept outside the Streamlit UI in `shopper_spectrum.py`.
-- The default dataset path is resolved relative to the application, not the shell's current working directory.
-- Streamlit caches data loading to avoid repeating work on every interaction.
-- KMeans uses a fixed `random_state` and `n_init` for reproducibility.
-- GitHub Actions compiles the application and test files, then runs the automated test suite on pushes to `main` and pull requests targeting `main`.
+## Data Handling and Privacy
+
+Shopper Spectrum is designed to process the bundled dataset or a CSV selected through the Streamlit interface.
+
+- The application does not require an external database service.
+- The analytics functions operate on Pandas DataFrames.
+- The upload loader receives the selected file's bytes and processes them through the same transaction-validation path.
+- CSV export is initiated by the user through Streamlit download controls.
+
+Do not upload confidential, regulated, or personally identifiable production data to an environment unless that environment has been approved for that data. The repository's benchmark dataset should be used for evaluation and demonstration.
+
+---
+
+## Known Limitations
+
+The benchmark is intentionally documented with its constraints so the dashboard is not mistaken for a production-grade predictive system.
+
+1. **One order per customer:** The bundled source contains 5,000 unique customers and 5,000 unique orders. Frequency is therefore one for every customer.
+2. **Single-product orders:** The source does not contain multi-item baskets, so co-purchase relationships cannot be learned.
+3. **Descriptive segmentation:** With frequency constant, the clustering is driven mainly by recency and spend. Segment labels are not churn probabilities or validated lifetime-value predictions.
+4. **Heuristic product similarity:** Product alternatives are based on category and price, not collaborative filtering or customer behavior.
+5. **Benchmark data:** The bundled data covers a fixed 2024 period and is not a live store integration.
+6. **Schema requirement:** Custom CSV files must contain the required 14 columns.
+
+---
+
+## Development Roadmap
+
+Potential future improvements, not claims about currently implemented functionality:
+
+- Add richer analytical tests and UI-level integration tests.
+- Support configurable dataset schemas and explicit column mapping.
+- Add customer cohort and retention analysis when repeat-purchase data is available.
+- Add basket analysis when multi-product order data is available.
+- Add exportable reports for sales and segment summaries.
+- Improve deployment documentation and operational configuration.
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a focused feature branch.
+3. Keep data-processing and modeling logic in `shopper_spectrum.py` where practical.
+4. Add or update tests for behavior changes.
+5. Run the test suite locally.
+6. Open a pull request with a clear description of the change and its verification.
+
+For substantial changes, explain the problem being solved and any effect on dataset assumptions or analytical interpretation.
+
+---
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Shopper Spectrum is distributed under the **MIT License**. See [`LICENSE`](LICENSE) for the full license text.
+
+---
+
+<div align="center">
+
+**Shopper Spectrum**  
+*Explore transactions. Understand customers. Make data visible.*
+
+Built with Python and Streamlit.
+
+</div>
