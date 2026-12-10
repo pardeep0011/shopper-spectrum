@@ -1,246 +1,97 @@
-"""
-🛒 Shopper Spectrum — Customer Segmentation and Product Recommendations
-Streamlit application.
-
-Run with:
-    streamlit run app.py
-"""
-
-import numpy as np
+from pathlib import Path
+from io import BytesIO
 import pandas as pd
 import streamlit as st
-import joblib
-import os
-from pathlib import Path
+from shopper_spectrum import *
 
-# ---------------------------------------------------------------------------
-# Page configuration
-# ---------------------------------------------------------------------------
-st.set_page_config(
-    page_title="Shopper Spectrum",
-    page_icon="🛒",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-BASE_DIR = Path(__file__).resolve().parent
-MODELS_DIR = BASE_DIR / "models"
-
-
-# ---------------------------------------------------------------------------
-# Cached loaders
-# ---------------------------------------------------------------------------
-@st.cache_resource
-def load_artifacts():
-    scaler = joblib.load(MODELS_DIR / "rfm_scaler.pkl")
-    kmeans_model = joblib.load(MODELS_DIR / "kmeans_model.pkl")
-    cluster_label_map = joblib.load(MODELS_DIR / "cluster_label_map.pkl")
-    similarity_df = joblib.load(MODELS_DIR / "product_similarity.pkl")
-    product_list = joblib.load(MODELS_DIR / "product_list.pkl")
-    return scaler, kmeans_model, cluster_label_map, similarity_df, product_list
-
-
-SEGMENT_COLORS = {
-    "High-Value": "#2E7D32",
-    "Regular": "#1565C0",
-    "Occasional": "#F9A825",
-    "At-Risk": "#C62828",
-}
-
-SEGMENT_DESCRIPTIONS = {
-    "High-Value": "Recent, frequent, and big-spending customers. Your best customers — reward and retain them.",
-    "Regular": "Steady purchasers who buy fairly often but aren't top spenders. Nurture towards High-Value.",
-    "Occasional": "Rare, occasional buyers. Good candidates for engagement campaigns to increase frequency.",
-    "At-Risk": "Haven't purchased in a long time. Prioritize for win-back / retention campaigns.",
-}
-
-
-def get_recommendations(product_name, similarity_df, product_list, top_n=5):
-    """Return top_n similar products for a given product name (case-insensitive, fuzzy fallback)."""
-    if product_name in similarity_df.index:
-        matched_name = product_name
-    else:
-        upper_query = product_name.strip().upper()
-        exact = [p for p in product_list if p.upper() == upper_query]
-        partial = [p for p in product_list if upper_query in p.upper()]
-        if exact:
-            matched_name = exact[0]
-        elif partial:
-            matched_name = partial[0]
-        else:
-            return None, None
-
-    scores = similarity_df.loc[matched_name].drop(matched_name)
-    top_matches = scores.sort_values(ascending=False).head(top_n)
-    return matched_name, top_matches
-
-
-def predict_segment(recency, frequency, monetary, scaler, kmeans_model, cluster_label_map):
-    """Predict the customer segment from raw RFM inputs."""
-    rfm_log = pd.DataFrame(
-        np.log1p([[recency, frequency, monetary]]),
-        columns=["Recency", "Frequency", "Monetary"],
-    )
-    rfm_scaled = scaler.transform(rfm_log)
-    cluster = kmeans_model.predict(rfm_scaled)[0]
-    segment = cluster_label_map.get(cluster, f"Cluster {cluster}")
-    return segment
-
-
-# ---------------------------------------------------------------------------
-# Sidebar navigation
-# ---------------------------------------------------------------------------
-st.sidebar.title("🛒 Shopper Spectrum")
-st.sidebar.caption("Customer Segmentation & Product Recommendations")
-page = st.sidebar.radio(
-    "Navigate",
-    ["🏠 Home", "🎯 Product Recommendation", "🧩 Customer Segmentation"],
-)
-
-st.sidebar.markdown("---")
-st.sidebar.markdown(
-    "**About**\n\n"
-    "This app uses:\n"
-    "- Item-based **Collaborative Filtering** (cosine similarity) for product recommendations\n"
-    "- **RFM Analysis + KMeans Clustering** for customer segmentation"
-)
-
+st.set_page_config(page_title="Shopper Spectrum",page_icon="🛍️",layout="wide")
+ROOT=Path(__file__).resolve().parent
+DATA=ROOT/"data"/"shopper_spectrum.csv.xz"
+st.title("Shopper Spectrum")
+st.caption("E-commerce sales intelligence, customer profiles and product discovery")
+page=st.sidebar.radio("Workspace",["Overview","Sales analytics","Customer segments","Product discovery","Data quality"])
+upload=st.sidebar.file_uploader("Upload transaction CSV",type=["csv"])
 try:
-    scaler, kmeans_model, cluster_label_map, similarity_df, product_list = load_artifacts()
-    artifacts_loaded = True
-except Exception as e:
-    artifacts_loaded = False
-    load_error = str(e)
-
-
-# ---------------------------------------------------------------------------
-# Home page
-# ---------------------------------------------------------------------------
-if page == "🏠 Home":
-    st.title("🛒 Shopper Spectrum")
-    st.subheader("Customer Segmentation and Product Recommendations in E-Commerce")
-
-    st.markdown(
-        """
-        Welcome! This app has two modules, available from the sidebar:
-
-        ### 🎯 Product Recommendation Module
-        Enter a product name and get **5 similar products** based on collaborative filtering
-        computed over real customer purchase patterns.
-
-        ### 🧩 Customer Segmentation Module
-        Enter a customer's **Recency, Frequency, and Monetary** values and instantly get their
-        predicted customer segment: **High-Value, Regular, Occasional,** or **At-Risk**.
-        """
-    )
-
-    if not artifacts_loaded:
-        st.error(
-            "⚠️ Model artifacts not found. Please run the Jupyter notebook "
-            "(`Shopper_Spectrum.ipynb`) first to generate the `models/` folder."
-        )
+    if upload:
+        df=load_transactions(BytesIO(upload.getvalue()))
+        source=upload.name
+    elif DATA.exists():
+        df=load_transactions(DATA)
+        source="Bundled benchmark"
     else:
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Products in Catalog", f"{len(product_list):,}")
-        col2.metric("Customer Segments", len(cluster_label_map))
-        col3.metric("Clustering Algorithm", "KMeans")
-        col4.metric("Similarity Metric", "Cosine")
+        st.warning("Upload the supplied transaction CSV to start. The expected schema has 14 columns.")
+        st.stop()
+except Exception as error:
+    st.error("Could not load dataset: "+str(error))
+    st.stop()
 
+summary=dataset_summary(df)
+sales=sales_transactions(df)
+st.sidebar.caption(source+" · "+str(summary["rows"])+" valid rows")
+money=lambda n:"$"+format(n,",.2f")
 
-# ---------------------------------------------------------------------------
-# Product recommendation page
-# ---------------------------------------------------------------------------
-elif page == "🎯 Product Recommendation":
-    st.title("🎯 Product Recommendation")
-    st.write("Enter a product name to get the **top 5 similar products** based on customer purchase behavior.")
+if page=="Overview":
+    st.header("Understand every order. See the bigger picture.")
+    a,b,c,d=st.columns(4)
+    a.metric("Net sales",money(summary["revenue"]))
+    b.metric("Orders",format(summary["orders"],","))
+    c.metric("Customers",format(summary["customers"],","))
+    d.metric("Products",summary["products"])
+    x,y=st.columns(2)
+    with x:
+        st.subheader("Monthly net sales")
+        st.line_chart(sales.assign(month=sales.date.dt.to_period("M").astype(str)).groupby("month").total.sum())
+    with y:
+        st.subheader("Order status")
+        st.bar_chart(df.status.value_counts())
+    st.info("This dataset has "+str(summary["repeat_customers"])+" repeat customers and "+str(summary["multi_product_orders"])+" multi-product orders. RFM is a one-order profile; product recommendations use catalog similarity, not collaborative filtering.")
 
-    if not artifacts_loaded:
-        st.error(f"⚠️ Could not load model artifacts: {load_error}")
-    else:
-        product_input = st.text_input(
-            "Product Name",
-            placeholder="e.g. WHITE HANGING HEART T-LIGHT HOLDER",
-        )
+elif page=="Sales analytics":
+    st.header("Sales analytics")
+    lo,hi=sales.date.min().date(),sales.date.max().date()
+    dates=st.date_input("Date range",(lo,hi),min_value=lo,max_value=hi)
+    view=sales[sales.date.dt.date.between(dates[0],dates[1])] if isinstance(dates,tuple) and len(dates)==2 else sales
+    options=sorted(view.country.unique())
+    countries=st.multiselect("Countries",options,default=options)
+    view=view[view.country.isin(countries)]
+    a,b,c=st.columns(3)
+    a.metric("Net sales",money(view.total.sum()))
+    b.metric("Orders",view.order_id.nunique())
+    c.metric("Units sold",int(view.qty.sum()))
+    x,y=st.columns(2)
+    with x: st.subheader("Revenue by country"); st.bar_chart(view.groupby("country").total.sum().sort_values(ascending=False))
+    with y: st.subheader("Revenue by product"); st.bar_chart(view.groupby("product_name").total.sum().sort_values(ascending=False))
+    st.subheader("Payment methods"); st.bar_chart(view.pay.value_counts())
+    st.dataframe(view,use_container_width=True,hide_index=True)
 
-        if st.button("Get Recommendations", type="primary"):
-            if not product_input.strip():
-                st.warning("Please enter a product name.")
-            else:
-                matched_name, recs = get_recommendations(
-                    product_input, similarity_df, product_list, top_n=5
-                )
-                if matched_name is None:
-                    st.error(
-                        f"No product matching '{product_input}' was found in the catalog. "
-                        "Try a different keyword."
-                    )
-                else:
-                    if matched_name.upper() != product_input.strip().upper():
-                        st.info(f"Closest match found: **{matched_name}**")
+elif page=="Customer segments":
+    st.header("Customer segments")
+    segmented,meta=segment_customers(build_rfm(df))
+    st.bar_chart(segmented.segment.value_counts())
+    st.dataframe(segmented.groupby("segment").agg(customers=("customer_id","nunique"),avg_recency=("recency","mean"),avg_frequency=("frequency","mean"),avg_spend=("monetary","mean")),use_container_width=True)
+    st.warning("Every customer has one recorded order. Frequency is therefore constant; clusters mainly reflect recency and spend. These are not churn or lifetime-value predictions.")
+    st.download_button("Download RFM results",segmented.to_csv(index=False).encode(),"rfm_segments.csv","text/csv")
 
-                    st.success(f"Top 5 products similar to **{matched_name}**:")
-                    cols = st.columns(5)
-                    for i, (col, (name, score)) in enumerate(zip(cols, recs.items())):
-                        with col:
-                            st.markdown(
-                                f"""
-                                <div style="border:1px solid #ddd; border-radius:10px; padding:14px;
-                                            text-align:center; height:170px; background:#fafafa;">
-                                    <div style="font-size:26px;">🛍️</div>
-                                    <div style="font-weight:600; font-size:13px; margin-top:8px;">{name}</div>
-                                    <div style="color:#2E7D32; font-weight:700; margin-top:8px;">
-                                        {score:.2f} similarity
-                                    </div>
-                                </div>
-                                """,
-                                unsafe_allow_html=True,
-                            )
+elif page=="Product discovery":
+    st.header("Product discovery")
+    catalog=product_catalog(df)
+    selected=st.selectbox("Select a product",catalog.product_name.tolist())
+    if st.button("Find similar products",type="primary"):
+        name,recs=recommend_products(df,selected)
+        if recs.empty: st.warning("No alternatives found.")
+        else: st.dataframe(recs[["product_name","category","median_price","units_sold","similarity"]],use_container_width=True,hide_index=True)
+    st.dataframe(catalog,use_container_width=True,hide_index=True)
+    st.info("Similarity is based on category and price. The source has no multi-item baskets, so collaborative filtering cannot be estimated.")
 
-        with st.expander("💡 Not sure what to search? See a few example products"):
-            st.write(", ".join(product_list[:20]))
-
-
-# ---------------------------------------------------------------------------
-# Customer segmentation page
-# ---------------------------------------------------------------------------
-elif page == "🧩 Customer Segmentation":
-    st.title("🧩 Customer Segmentation")
-    st.write("Enter a customer's RFM values to predict their segment.")
-
-    if not artifacts_loaded:
-        st.error(f"⚠️ Could not load model artifacts: {load_error}")
-    else:
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            recency = st.number_input("Recency (days since last purchase)", min_value=0, max_value=1000, value=30)
-        with col2:
-            frequency = st.number_input("Frequency (number of purchases)", min_value=1, max_value=1000, value=5)
-        with col3:
-            monetary = st.number_input("Monetary (total spend)", min_value=0.0, max_value=1_000_000.0, value=500.0, step=10.0)
-
-        if st.button("Predict Cluster", type="primary"):
-            segment = predict_segment(recency, frequency, monetary, scaler, kmeans_model, cluster_label_map)
-            color = SEGMENT_COLORS.get(segment, "#444")
-            description = SEGMENT_DESCRIPTIONS.get(segment, "")
-
-            st.markdown(
-                f"""
-                <div style="border-left: 8px solid {color}; border-radius:8px; padding:20px;
-                            background:#fafafa; margin-top:10px;">
-                    <div style="font-size:14px; color:#666;">Predicted Segment</div>
-                    <div style="font-size:32px; font-weight:800; color:{color};">{segment}</div>
-                    <div style="margin-top:8px; color:#333;">{description}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            st.markdown("#### Input Summary")
-            st.table(
-                pd.DataFrame(
-                    {
-                        "Metric": ["Recency (days)", "Frequency (purchases)", "Monetary (spend)"],
-                        "Value": [recency, frequency, monetary],
-                    }
-                ).set_index("Metric")
-            )
+else:
+    st.header("Data quality")
+    a,b,c,d=st.columns(4)
+    a.metric("Rows",summary["rows"])
+    b.metric("Missing values",int(df.isna().sum().sum()))
+    c.metric("Duplicates",int(df.duplicated().sum()))
+    d.metric("Unique SKUs",summary["products"])
+    st.write("Returned orders excluded from net sales:",summary["returned_orders"])
+    st.write("Repeat customers:",summary["repeat_customers"])
+    st.write("Multi-product orders:",summary["multi_product_orders"])
+    st.bar_chart(df.status.value_counts())
+    st.download_button("Download validated CSV",df.to_csv(index=False).encode(),"validated_transactions.csv","text/csv")
