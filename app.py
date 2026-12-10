@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 import joblib
 import os
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Page configuration
@@ -22,7 +23,8 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-MODELS_DIR = "models"
+BASE_DIR = Path(__file__).resolve().parent
+MODELS_DIR = BASE_DIR / "models"
 
 
 # ---------------------------------------------------------------------------
@@ -30,11 +32,11 @@ MODELS_DIR = "models"
 # ---------------------------------------------------------------------------
 @st.cache_resource
 def load_artifacts():
-    scaler = joblib.load(os.path.join(MODELS_DIR, "rfm_scaler.pkl"))
-    kmeans_model = joblib.load(os.path.join(MODELS_DIR, "kmeans_model.pkl"))
-    cluster_label_map = joblib.load(os.path.join(MODELS_DIR, "cluster_label_map.pkl"))
-    similarity_df = joblib.load(os.path.join(MODELS_DIR, "product_similarity.pkl"))
-    product_list = joblib.load(os.path.join(MODELS_DIR, "product_list.pkl"))
+    scaler = joblib.load(MODELS_DIR / "rfm_scaler.pkl")
+    kmeans_model = joblib.load(MODELS_DIR / "kmeans_model.pkl")
+    cluster_label_map = joblib.load(MODELS_DIR / "cluster_label_map.pkl")
+    similarity_df = joblib.load(MODELS_DIR / "product_similarity.pkl")
+    product_list = joblib.load(MODELS_DIR / "product_list.pkl")
     return scaler, kmeans_model, cluster_label_map, similarity_df, product_list
 
 
