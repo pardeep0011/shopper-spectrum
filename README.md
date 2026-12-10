@@ -1,12 +1,11 @@
-# 🛒 Shopper Spectrum: Customer Segmentation and Product Recommendations in E-Commerce
+# Shopper Spectrum: E-Commerce Customer Segmentation and Recommendations
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
-[![Scikit-Learn](https://img.shields.io/badge/ScikitLearn-KMeans-orange?logo=scikitlearn)](https://scikit-learn.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-App-red?logo=streamlit)](https://streamlit.io/)
+[![Scikit-learn](https://img.shields.io/badge/ML-Scikit--learn-orange?logo=scikitlearn)](https://scikit-learn.org/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-red?logo=streamlit)](https://streamlit.io/)
 [![License](https://img.shields.io/badge/License-GPL--3.0-green)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Completed-brightgreen)](#)
 
-**A full-stack machine learning project that segments e-commerce customers using RFM analysis + KMeans clustering, and recommends products using item-based collaborative filtering — deployed as an interactive Streamlit app.**
+An e-commerce analytics application that combines RFM feature engineering and K-Means clustering for customer segmentation with item-based collaborative filtering for product recommendations. A Streamlit interface makes both workflows accessible.
 
 ---
 
